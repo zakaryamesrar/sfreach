@@ -1,0 +1,263 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter-tight), "Inter Tight", system-ui, sans-serif;
+  --font-serif: var(--font-instrument), "Instrument Serif", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Short Friend brand tokens */
+  --color-sf-black: var(--sf-black);
+  --color-sf-ink: var(--sf-ink);
+  --color-sf-purple: var(--sf-purple);
+  --color-sf-purple-light: var(--sf-purple-light);
+  --color-sf-purple-bg: var(--sf-purple-bg);
+  --color-sf-purple-deep: var(--sf-purple-deep);
+  --color-sf-mut: var(--sf-mut);
+  --color-sf-mut2: var(--sf-mut2);
+  --color-sf-ok: var(--sf-ok);
+  --color-sf-warn: var(--sf-warn);
+  --color-sf-bad: var(--sf-bad);
+  --ease-sf: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root {
+  /* Short Friend palette — exact values from the SF_DASHBOARD design system */
+  --sf-black: #0b0a10;
+  --sf-ink: #0d0b14;
+  --sf-purple: #943af2;
+  --sf-purple-light: #b98cff;
+  --sf-purple-bg: #efe6ff;
+  --sf-purple-deep: #5a16c0;
+  --sf-mut: #6c6880;
+  --sf-mut2: #9a96ad;
+  --sf-ok: #14996a;
+  --sf-warn: #c27a00;
+  --sf-bad: #d92e57;
+
+  /* shadcn semantic tokens, rethemed to the brand */
+  --background: #f4f2fa;
+  --foreground: #0d0b14;
+  --card: #ffffff;
+  --card-foreground: #0d0b14;
+  --popover: #ffffff;
+  --popover-foreground: #0d0b14;
+  --primary: #943af2;
+  --primary-foreground: #ffffff;
+  --secondary: #efe6ff;
+  --secondary-foreground: #5a16c0;
+  --muted: #edeaf5;
+  --muted-foreground: #6c6880;
+  --accent: #efe6ff;
+  --accent-foreground: #5a16c0;
+  --destructive: #d92e57;
+  --border: rgb(30 15 60 / 0.08);
+  --input: rgb(30 15 60 / 0.12);
+  --ring: #943af2;
+  --chart-1: #943af2;
+  --chart-2: #b98cff;
+  --chart-3: #5a16c0;
+  --chart-4: #6c3ad6;
+  --chart-5: #0b0a10;
+  --radius: 0.625rem;
+  --sidebar: #0b0a10;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #943af2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgb(255 255 255 / 0.08);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.1);
+  --sidebar-ring: #943af2;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+}
+
+/* Nasconde il badge "N" trascinabile degli strumenti di sviluppo Next.js,
+   che copriva la parte bassa della navbar. Esiste solo in dev: in produzione
+   l'elemento non è presente. (devIndicators:false non basta in Next 16.) */
+nextjs-portal {
+  display: none !important;
+}
+
+/* ---------- Short Friend visual language ---------- */
+
+/* Ambient canvas: three radial purple glows over a light gradient */
+.sf-ambient {
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 18% 12%, rgb(148 58 242 / 0.22), transparent 70%),
+    radial-gradient(35% 40% at 88% 20%, rgb(185 140 255 / 0.28), transparent 70%),
+    radial-gradient(45% 40% at 70% 95%, rgb(148 58 242 / 0.14), transparent 70%),
+    linear-gradient(180deg, #f7f5fc, #efecf8);
+}
+
+/* Liquid glass surfaces */
+.sf-glass {
+  background: rgb(255 255 255 / 0.58);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 26px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    0 14px 40px -18px rgb(60 20 120 / 0.22);
+}
+
+.sf-glass-strong {
+  background: rgb(255 255 255 / 0.84);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    0 6px 20px -10px rgb(60 20 120 / 0.2);
+}
+
+/* Dark hero / sidebar surface */
+.sf-dark {
+  background:
+    radial-gradient(90% 60% at 85% 0%, rgb(148 58 242 / 0.45), transparent 65%),
+    radial-gradient(60% 50% at 0% 100%, rgb(148 58 242 / 0.2), transparent 70%),
+    linear-gradient(180deg, #16131f, #0b0a10);
+  color: #fff;
+  border-radius: 26px;
+  box-shadow:
+    0 24px 50px -20px rgb(40 10 90 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.sf-sidebar-surface {
+  background: linear-gradient(180deg, #17141f, #0b0a10);
+  box-shadow:
+    0 20px 50px -15px rgb(20 5 50 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+/* Primary button: purple gradient with glow */
+.sf-btn-primary {
+  background: linear-gradient(180deg, #a556ff, #8a2fe8);
+  color: #fff;
+  border: none;
+  box-shadow:
+    0 10px 26px -10px rgb(148 58 242 / 0.8),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.sf-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+/* Icon cover gradients */
+.sf-icon-cover {
+  background: linear-gradient(145deg, #c9a6ff, #943af2);
+}
+.sf-icon-cover-dark {
+  background: linear-gradient(145deg, #2a1150, #0b0a10);
+}
+
+/* Instrument Serif italic accent word inside headings */
+.sf-it {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.1em;
+  line-height: 1;
+  color: var(--sf-purple);
+}
+.sf-it-light {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.1em;
+  line-height: 1;
+  color: var(--sf-purple-light);
+}
+
+/* Card hover lift */
+.sf-lift {
+  transition:
+    transform 0.18s var(--ease-sf),
+    box-shadow 0.18s var(--ease-sf);
+}
+.sf-lift:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    0 18px 48px -18px rgb(60 20 120 / 0.3);
+}
+
+/* Focus glow */
+.sf-focus:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 26px rgb(148 58 242 / 0.7);
+}
+
+/* Splash-like dark login canvas */
+.sf-splash {
+  background: radial-gradient(50% 50% at 50% 50%, #24113f, #0b0a10 70%);
+}
