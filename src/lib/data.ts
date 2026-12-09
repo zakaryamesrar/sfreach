@@ -53,6 +53,9 @@ export interface DataRepository {
     userId: string | null
   ): Promise<Influencer>;
   getBatches(): Promise<BatchWithProgress[]>;
+  getBatchDetail(
+    id: string
+  ): Promise<{ batch: BatchWithProgress; influencers: InfluencerWithEvaluation[] } | null>;
   getActivity(limit: number): Promise<ActivityEntry[]>;
   createBatch(payload: MuseBatchPayload): Promise<CreateBatchResult>;
 }
@@ -185,6 +188,29 @@ const supabaseRepo: DataRepository = {
     ]);
     if (error) throw error;
     return ((data ?? []) as Batch[]).map((b) => withProgress(b, progress));
+  },
+
+  async getBatchDetail(id) {
+    const supabase = createServiceClient();
+    const { data: batch, error } = await supabase
+      .from("batches")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!batch) return null;
+
+    const { data: rows, error: infErr } = await supabase
+      .from("influencers")
+      .select("*, evaluations(*)")
+      .eq("batch_id", id)
+      .order("created_at", { ascending: true });
+    if (infErr) throw infErr;
+
+    const influencers = (rows as Record<string, unknown>[]).map(mapInfluencer);
+    const counts = { pending: 0, accepted: 0, rejected: 0 };
+    for (const inf of influencers) counts[inf.approval_status] += 1;
+    return { batch: { ...(batch as Batch), ...counts }, influencers };
   },
 
   async getActivity(limit) {
@@ -330,6 +356,15 @@ const demoRepo: DataRepository = {
     return demoBatches();
   },
 
+  async getBatchDetail(id) {
+    const batch = demoBatches().find((b) => b.id === id);
+    if (!batch) return null;
+    const influencers = demoInfluencers
+      .filter((i) => i.batch_id === id)
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
+    return { batch, influencers };
+  },
+
   async getActivity(limit) {
     return demoActivity(limit);
   },
@@ -358,6 +393,7 @@ export const updateInfluencerStatus = (
   userId: string | null
 ) => getRepository().updateStatus(id, next, userId);
 export const getBatches = () => getRepository().getBatches();
+export const getBatchDetail = (id: string) => getRepository().getBatchDetail(id);
 export const getActivity = (limit = 25) => getRepository().getActivity(limit);
 export const createBatch = (payload: MuseBatchPayload) =>
   getRepository().createBatch(payload);

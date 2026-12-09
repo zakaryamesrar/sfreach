@@ -58,6 +58,14 @@ Endpoint di ingestione: `POST /api/batches`
 - Username già presente per la stessa piattaforma → le statistiche e la valutazione
   vengono **aggiornate**, la decisione di revisione precedente è **preservata**
 
+Lettura delle decisioni (feedback per MuseAI): `GET /api/batches/<batch_id>`
+
+- Stesso header `x-api-key` (o sessione amministratore)
+- Restituisce lo stato del batch (`pending`/`accepted`/`rejected` per conteggio) e,
+  per ogni influencer, `approval_status` + `reviewed_at` + `evaluation_score`
+- `batch_id` è quello restituito dalla POST di ingestione (HTTP 201)
+- Da interrogare quando serve (polling leggero, non più di qualche volta al minuto)
+
 ### Esempio payload
 
 ```json
