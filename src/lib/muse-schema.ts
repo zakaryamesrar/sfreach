@@ -1,12 +1,23 @@
 import { z } from "zod";
 
+/**
+ * URL pubblici: solo schema http/https. z.string().url() da solo accetterebbe
+ * anche "javascript:" e "data:", che finirebbero in <a href> / <img src>.
+ */
+const httpUrl = z
+  .string()
+  .url()
+  .refine((value) => /^https?:\/\//i.test(value), {
+    message: "Sono ammessi solo URL http/https",
+  });
+
 /** Schema del payload inviato da MuseAI a POST /api/batches. */
 
 export const museInfluencerSchema = z.object({
   username: z.string().min(1).max(80),
   platform: z.enum(["tiktok", "instagram", "youtube"]),
-  profile_url: z.string().url(),
-  profile_picture: z.string().url().nullish(),
+  profile_url: httpUrl,
+  profile_picture: httpUrl.nullish(),
   followers: z.number().int().nonnegative(),
   engagement_rate: z.number().nonnegative().max(100),
   niche: z.string().min(1).max(60),

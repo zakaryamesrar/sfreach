@@ -35,7 +35,7 @@ Nelle API non è coinvolto alcun account utente. Invece, MuseAI e SFReach condiv
 una chiave segreta. Con ogni richiesta Muse invia:
 
 ```
-x-api-key: REDACTED-rotated-see-env-local
+x-api-key: ‹MUSE_API_KEY — vedi .env.local o le variabili d'ambiente Vercel›
 ```
 
 Il route handler di SFReach la confronta con la variabile d'ambiente `MUSE_API_KEY`:

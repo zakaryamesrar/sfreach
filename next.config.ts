@@ -7,6 +7,20 @@ const nextConfig: NextConfig = {
   // Nasconde il badge "drag to move" degli strumenti di sviluppo,
   // che copre la parte bassa della navbar.
   devIndicators: false,
+  // Header di sicurezza per tutte le route.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getBatchDetail, isDbNotReady } from "@/lib/data";
 import { getSessionUser } from "@/lib/auth";
+import { verifyApiKey } from "@/lib/api-key";
 
 /**
  * Dettaglio di un batch, con lo stato di revisione di ogni influencer.
@@ -14,7 +15,7 @@ export async function GET(
   // 1. API key MuseAI valida, oppure amministratore autenticato.
   const apiKey = request.headers.get("x-api-key");
   const museKey = process.env.MUSE_API_KEY;
-  const viaMuseKey = Boolean(museKey && apiKey && apiKey === museKey);
+  const viaMuseKey = Boolean(apiKey && museKey && verifyApiKey(apiKey, museKey));
   if (!viaMuseKey) {
     const user = await getSessionUser();
     if (!user) {
