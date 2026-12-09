@@ -1,60 +1,60 @@
-# How SFReach Works — Full Explanation
+# Come funziona SFReach — Spiegazione completa
 
-The complete loop between **MuseAI** (discovery) and **SFReach** (human review), including exactly how Muse talks to the API **with no login**, and how the dashboard login works.
+Il ciclo completo tra **MuseAI** (discovery) e **SFReach** (revisione umana), incluso esattamente come Muse parla con le API **senza login**, e come funziona l'accesso alla dashboard.
 
 ---
 
-## 1. The big picture
+## 1. Il quadro generale
 
 ```
-┌─────────┐   1. submits batch      ┌──────────┐   3. reviews in browser   ┌─────────┐
-│  MuseAI │ ──────────────────────▶ │ SFReach  │ ◀──────────────────────── │ Admin   │
-│ (agent) │   POST /api/batches     │ + Supabase│   login (email/password) │ (human) │
-│         │   x-api-key (no login)  │          │                          └─────────┘
-│         │                         │          │   4. accept / reject per influencer
-│         │   2. reads decisions    │          │      → stored + logged
-└─────────┘ ◀────────────────────── └──────────┘
+┌─────────┐   1. invia il batch       ┌──────────┐   3. revisita nel browser   ┌─────────┐
+│  MuseAI │ ────────────────────────▶ │ SFReach  │ ◀────────────────────────── │ Admin   │
+│ (agente)│   POST /api/batches      │ + Supabase│    login (email/password)  │ (umano) │
+│         │   x-api-key (no login)   │          │                            └─────────┘
+│         │                          │          │   4. accetta / rifiuta ogni influencer
+│         │   2. legge le decisioni  │          │      → salvate + registrate
+└─────────┘ ◀─────────────────────── └──────────┘
              GET /api/batches/<id>
              x-api-key (no login)
 ```
 
-1. MuseAI finishes a discovery run (~50 evaluated influencers) and **pushes** them to SFReach.
-2. Whenever it wants feedback, MuseAI **pulls** the decisions back — same API key, no login.
-3. The admin opens the dashboard in a browser, logs in, and accepts/rejects each profile.
-4. Every decision is stored in Postgres and recorded in the activity log (who, when, from → to).
+1. MuseAI termina una run di discovery (~50 influencer valutati) e li **invia** a SFReach.
+2. Quando vuole un riscontro, MuseAI **recupera** le decisioni — stessa API key, nessun login.
+3. L'admin apre la dashboard nel browser, effettua l'accesso e accetta/rifiuta ogni profilo.
+4. Ogni decisione viene salvata in Postgres e registrata nel log attività (chi, quando, da → a).
 
-Muse never touches the database directly. Everything goes through SFReach's API.
+Muse non tocca mai il database direttamente. Tutto passa dalle API di SFReach.
 
 ---
 
-## 2. How "no login" API access works
+## 2. Come funziona l'accesso alle API "senza login"
 
-### The mechanism: a shared secret in a header
+### Il meccanismo: un segreto condiviso in un header
 
-There is no user account involved in the API. Instead, MuseAI and SFReach share a
-secret key. With every request Muse sends:
+Nelle API non è coinvolto alcun account utente. Invece, MuseAI e SFReach condividono
+una chiave segreta. Con ogni richiesta Muse invia:
 
 ```
 x-api-key: REDACTED-rotated-see-env-local
 ```
 
-SFReach's route handler compares it against the `MUSE_API_KEY` environment variable:
+Il route handler di SFReach la confronta con la variabile d'ambiente `MUSE_API_KEY`:
 
-- **Match** → the request is trusted as MuseAI. No session, no cookie, no user.
-- **Missing/wrong** → `401 Unauthorized`, nothing else is even looked at.
+- **Corrisponde** → la richiesta è affidabile come MuseAI. Nessuna sessione, nessun cookie, nessun utente.
+- **Manca o è sbagliata** → `401 Unauthorized`, e non viene letto altro.
 
-This is standard **server-to-server authentication**: both sides keep the same secret
-(Muse has it in its instructions/config, SFReach has it in `.env.local` and in
-Vercel's environment variables). It never appears in a URL, and it is only checked
-on the server — the browser never receives it.
+È l'autenticazione **server-to-server** standard: entrambe le parti conservano lo
+stesso segreto (Muse nelle sue istruzioni/config, SFReach in `.env.local` e nelle
+variabili d'ambiente di Vercel). Non appare mai in un URL e viene verificata solo
+sul server — il browser non la riceve mai.
 
-### Submission — `POST /api/batches`
+### Invio — `POST /api/batches`
 
-Body (validated with Zod):
+Body (validato con Zod):
 
 ```json
 {
-  "batch_reference": "muse-2026-12-10-a",     // unique per run
+  "batch_reference": "muse-2026-12-10-a",     // univoco per run
   "influencers": [
     {
       "username": "giulia.rinaldi",
@@ -76,20 +76,20 @@ Body (validated with Zod):
 }
 ```
 
-What SFReach does with it, step by step:
+Cosa fa SFReach, passo per passo:
 
-1. **Auth check** — `x-api-key` must match, else `401`.
-2. **Validation** — Zod checks every field (types, ranges, URL format). Anything wrong → `422` with the exact issues. Unknown extra fields (e.g. a legacy `campaign` object) are silently stripped, not rejected.
-3. **Idempotency** — if this `batch_reference` already exists → `409` with the existing `batch_id`. Muse can retry safely after a network error: the same reference is never stored twice.
-4. **Store the batch** — a row in `batches` (status `processing` → `ready` when done).
-5. **Upsert influencers** — on conflict `(platform, username)`: the profile's **stats and evaluation are updated**, but the admin's previous accept/reject **decision is preserved**.
-6. **Store evaluations** — one row per influencer in `evaluations`.
-7. **Log** — an `activity_logs` entry `batch_received`.
-8. **Respond** `201` with `{ batch_id, total_influencers }` — Muse saves that `batch_id`.
+1. **Controllo auth** — `x-api-key` deve corrispondere, altrimenti `401`.
+2. **Validazione** — Zod controlla ogni campo (tipi, range, formato URL). Qualsiasi errore → `422` con i dettagli esatti. I campi extra sconosciuti (es. un vecchio oggetto `campaign`) vengono rimossi in sicurezza, non rifiutati.
+3. **Idempotenza** — se questa `batch_reference` esiste già → `409` con il `batch_id` esistente. Muse può riprovare senza paura dopo un errore di rete: la stessa reference non viene mai salvata due volte.
+4. **Salvataggio batch** — una riga in `batches` (stato `processing` → `ready` a fine elaborazione).
+5. **Upsert degli influencer** — in caso di conflitto `(platform, username)`: le **statistiche e la valutazione del profilo vengono aggiornate**, ma la precedente decisione di accettazione/rifiuto dell'admin è **preservata**.
+6. **Salvataggio valutazioni** — una riga per influencer in `evaluations`.
+7. **Log** — una voce `batch_received` in `activity_logs`.
+8. **Risposta** `201` con `{ batch_id, total_influencers }` — Muse conserva quel `batch_id`.
 
-### Reading decisions back — `GET /api/batches/<batch_id>`
+### Lettura delle decisioni — `GET /api/batches/<batch_id>`
 
-Same `x-api-key` header, no login. Response:
+Stesso header `x-api-key`, nessun login. Risposta:
 
 ```json
 {
@@ -111,60 +111,60 @@ Same `x-api-key` header, no login. Response:
 }
 ```
 
-`approval_status` is the admin's decision: `pending` (not reviewed yet), `accepted`, or `rejected`. Muse compares accepted vs rejected profiles to learn what the admin wants and refines the next discovery run. This closes the feedback loop.
+`approval_status` è la decisione dell'admin: `pending` (non ancora revisionato), `accepted` o `rejected`. Muse confronta i profili accettati con quelli rifiutati per capire cosa vuole l'admin e affina la run di discovery successiva. Così si chiude il cerchio del feedback.
 
-### Response codes (both endpoints)
+### Codici di risposta (entrambi gli endpoint)
 
-| Code | Meaning |
+| Codice | Significato |
 |---|---|
-| 201 | Batch created |
-| 200 | Read OK |
-| 401 | Missing/wrong API key (or no session) |
-| 404 | Batch id not found |
-| 409 | Duplicate `batch_reference` — already received, do not retry |
-| 422 | Payload failed validation (details in `issues`) |
-| 503 | Database not initialized |
+| 201 | Batch creato |
+| 200 | Lettura riuscita |
+| 401 | API key mancante/sbagliata (o nessuna sessione) |
+| 404 | Batch id non trovato |
+| 409 | `batch_reference` duplicata — già ricevuta, non riprovare |
+| 422 | Payload non valido (dettagli in `issues`) |
+| 503 | Database non inizializzato |
 
 ---
 
-## 3. How the browser login works (for humans — and Muse's browser)
+## 3. Come funziona il login via browser (per gli umani — e per il browser di Muse)
 
-When a **person** (you, or Muse using its browser) opens https://sfreach.vercel.app:
+Quando una **persona** (tu, o Muse col suo browser) apre https://sfreach.vercel.app:
 
-1. The login form calls Supabase Auth (`signInWithPassword`) with email + password.
-2. Supabase sets **session cookies** (kept fresh by middleware on every request).
-3. Every dashboard page requires a valid session — otherwise you're redirected to `/login`.
-4. Accept/reject clicks go to `PATCH /api/influencers/<id>/status`, which also requires
-   the session. Each decision writes the new status, `reviewed_at`, and an
-   `activity_logs` row with **who** decided.
+1. Il form di login chiama Supabase Auth (`signInWithPassword`) con email + password.
+2. Supabase imposta **cookie di sessione** (rinnovati dal middleware a ogni richiesta).
+3. Ogni pagina della dashboard richiede una sessione valida — altrimenti vieni rimandato a `/login`.
+4. I clic su accetta/rifiuta vanno a `PATCH /api/influencers/<id>/status`, che richiede
+   anch'esso la sessione. Ogni decisione scrive il nuovo stato, `reviewed_at`, e una
+   riga in `activity_logs` con **chi** ha deciso.
 
-Muse has its own account for this (`muse@shortfriend.it`) — useful for visually
-browsing the table. The API key remains the better path for machines: structured
-JSON, no cookies, no clicking.
+Muse ha un suo account per questo (`muse@shortfriend.it`) — utile per sfogliare la
+tabella a vista. L'API key resta la via migliore per le macchine: JSON strutturato,
+niente cookie, niente clic.
 
 ---
 
-## 4. Security model — who can do what
+## 4. Modello di sicurezza — chi può fare cosa
 
-| Who | Can do | Why |
+| Chi | Può fare | Perché |
 |---|---|---|
-| Anonymous internet | **Nothing** | All dashboard routes redirect to `/login`; all API routes require the key or a session; database RLS denies anon access to every table. |
-| Publishable key (public) | Nothing on its own | It only identifies the Supabase project for auth requests; RLS still blocks data access without a session. |
-| MuseAI with `x-api-key` | Submit batches + read back decisions | Only two endpoints accept it; everything else still rejects it. |
-| Logged-in user (you, Muse's browser account) | Full dashboard: browse, accept, reject | RLS grants authenticated users full access; every decision is logged with the user id. |
-| `SUPABASE_SECRET_KEY` | Full database access | Lives **only** on the server (`.env.local` / Vercel env). Used by SFReach's own route handlers to read/write data. Never shared, never sent to a browser. |
+| Internet anonimo | **Nulla** | Tutte le route della dashboard rimandano a `/login`; tutte le route API richiedono la key o una sessione; la RLS del database nega l'accesso anonimo a ogni tabella. |
+| Chiave publishable (pubblica) | Nulla da sola | Identifica solo il progetto Supabase per le richieste di auth; la RLS blocca comunque l'accesso ai dati senza sessione. |
+| MuseAI con `x-api-key` | Inviare batch + rileggere le decisioni | Solo due endpoint la accettano; tutto il resto la rifiuta comunque. |
+| Utente loggato (tu, l'account browser di Muse) | Dashboard completa: sfogliare, accettare, rifiutare | La RLS dà pieno accesso agli autenticati; ogni decisione è loggata con lo user id. |
+| `SUPABASE_SECRET_KEY` | Accesso completo al database | Vive **solo** sul server (`.env.local` / env di Vercel). Usata dai route handler di SFReach per leggere/scrivere i dati. Mai condivisa, mai inviata a un browser. |
 
-Two distinct secrets exist and they are not interchangeable:
+Esistono due segreti distinti e non sono intercambiabili:
 
-- `MUSE_API_KEY` — the "front door key" for the two integration endpoints.
-- `SUPABASE_SECRET_KEY` — the "master key" for the whole database. Server-only. Never put this in Muse, a browser, or a chat message you don't control.
+- `MUSE_API_KEY` — la "chiave della porta d'ingresso" per i due endpoint di integrazione.
+- `SUPABASE_SECRET_KEY` — la "chiave master" dell'intero database. Solo server. Non metterla mai in Muse, in un browser o in una chat che non controlli.
 
 ---
 
-## 5. Quick reference
+## 5. Riferimento rapido
 
-- Dashboard: **https://sfreach.vercel.app** (login required)
-- Submit batch: `POST https://sfreach.vercel.app/api/batches` with `x-api-key`
-- Read decisions: `GET https://sfreach.vercel.app/api/batches/<batch_id>` with `x-api-key`
-- Muse browser account: `muse@shortfriend.it` (managed in Supabase → Authentication)
-- Rotate the Muse key anytime: change `MUSE_API_KEY` in Vercel → redeploy, and update Muse's instructions. Old key stops working immediately.
+- Dashboard: **https://sfreach.vercel.app** (login richiesto)
+- Invio batch: `POST https://sfreach.vercel.app/api/batches` con `x-api-key`
+- Lettura decisioni: `GET https://sfreach.vercel.app/api/batches/<batch_id>` con `x-api-key`
+- Account browser di Muse: `muse@shortfriend.it` (gestito in Supabase → Authentication)
+- Rotazione della key Muse quando vuoi: cambia `MUSE_API_KEY` in Vercel → redeploy, e aggiorna le istruzioni di Muse. La vecchia key smette immediatamente di funzionare.
