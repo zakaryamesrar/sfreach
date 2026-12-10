@@ -52,7 +52,7 @@ export default async function OverviewPage() {
   return (
     <div className="flex flex-col gap-4">
       {/* Hero scuro */}
-      <section className="sf-dark px-6 py-7 md:px-8">
+      <section className="sf-dark px-5 py-6 md:px-8 md:py-7">
         <p className="text-sm font-medium text-white/60">Short Friend · SFReach</p>
         <h2 className="mt-1.5 max-w-2xl text-2xl font-bold leading-snug md:text-[1.75rem]">
           La discovery è <span className="sf-it-light">intelligenza</span>, la scelta

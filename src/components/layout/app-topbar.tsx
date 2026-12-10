@@ -49,7 +49,7 @@ export function AppTopbar({
   }
 
   return (
-    <header className="pointer-events-none fixed top-0 right-0 left-[84px] z-30 flex h-16 items-center justify-between gap-3 px-4">
+    <header className="pointer-events-none fixed top-0 left-3 right-3 z-30 flex h-14 items-center justify-between gap-2 md:left-[84px] md:right-0 md:h-16 md:gap-3 md:px-4">
       <h1 className="truncate text-[1.35rem] font-bold text-sf-ink md:text-2xl">
         {entry.title}
         {entry.accent && <span className="sf-it"> {entry.accent}</span>}

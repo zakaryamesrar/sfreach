@@ -197,9 +197,9 @@ export function InfluencersView({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Toolbar */}
-      <div className="sf-glass-strong flex flex-wrap items-center gap-2 p-2.5">
-        <div className="relative min-w-[180px] flex-1 md:min-w-[220px]">
+      {/* Toolbar — su mobile è una riga scorrevole con il dito */}
+      <div className="sf-glass-strong sf-no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto p-2.5 md:flex-wrap md:overflow-x-visible">
+        <div className="relative w-44 shrink-0 md:w-auto md:min-w-[220px] md:flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-sf-mut2" />
           <Input
             value={query}
@@ -323,17 +323,17 @@ export function InfluencersView({
         </EmptyState>
       ) : (
         <div className="sf-glass overflow-hidden">
-          <div className="overflow-x-auto">
-            <Table>
+          <div className="sf-no-scrollbar overflow-x-auto">
+            <Table className="min-w-[540px]">
               <TableHeader>
                 <TableRow className="border-white/60 hover:bg-transparent">
-                  <TableHead className="pl-5 text-sf-mut2">Influencer</TableHead>
+                  <TableHead className="pl-3 text-sf-mut2 md:pl-5">Influencer</TableHead>
                   <TableHead className="text-right text-sf-mut2">Follower</TableHead>
                   <TableHead className="text-right text-sf-mut2">Engagement</TableHead>
                   <TableHead className="hidden text-sf-mut2 md:table-cell">Nicchia</TableHead>
                   <TableHead className="text-sf-mut2">Punteggio</TableHead>
                   <TableHead className="text-sf-mut2">Stato</TableHead>
-                  <TableHead className="pr-5 text-right text-sf-mut2">Azioni</TableHead>
+                  <TableHead className="pr-3 text-right text-sf-mut2 md:pr-5">Azioni</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -345,11 +345,11 @@ export function InfluencersView({
                       onClick={() => setSelectedId(inf.id)}
                       className="cursor-pointer border-white/50 transition-colors hover:bg-sf-purple-bg/40"
                     >
-                      <TableCell className="pl-5">
-                        <div className="flex items-center gap-3">
+                      <TableCell className="pl-3 md:pl-5">
+                        <div className="flex items-center gap-2 md:gap-3">
                           <UserAvatar username={inf.username} src={inf.profile_picture} className="size-9" />
                           <div className="min-w-0">
-                            <p className="max-w-[160px] truncate font-semibold text-sf-ink">
+                            <p className="max-w-[150px] truncate font-semibold text-sf-ink">
                               @{inf.username}
                             </p>
                             <p className="flex items-center gap-1 text-xs text-sf-mut2">
@@ -380,7 +380,7 @@ export function InfluencersView({
                       <TableCell>
                         <StatusBadge status={inf.approval_status} />
                       </TableCell>
-                      <TableCell className="pr-5">
+                      <TableCell className="pr-2 md:pr-5">
                         <div
                           className="flex items-center justify-end gap-1"
                           onClick={(e) => e.stopPropagation()}

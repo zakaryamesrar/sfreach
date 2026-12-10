@@ -139,6 +139,15 @@ nextjs-portal {
   display: none !important;
 }
 
+/* Toolbar scorrevole orizzontale su mobile: nessuna scrollbar visibile */
+.sf-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.sf-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
 /* ---------- Short Friend visual language ---------- */
 
 /* Ambient canvas: three radial purple glows over a light gradient */
