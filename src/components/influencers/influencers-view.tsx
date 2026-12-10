@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Inbox,
@@ -55,6 +55,9 @@ type SortKey =
   | "follower_asc"
   | "engagement_desc"
   | "score_desc";
+
+/** Quante card/righe mostrare per "pagina" di infinite scroll. */
+const PAGE_SIZE = 30;
 
 const SORT_LABELS: Record<SortKey, string> = {
   recenti: "Più recenti",
@@ -218,6 +221,44 @@ export function InfluencersView({
     setStatus("all");
     setBatchFilter(null);
   }
+
+  /* Infinite scroll: la lista mostra PAGE_SIZE elementi e ne aggiunge
+     automaticamente quando il sentinel entra nel viewport.
+     Cambiare filtri/ordinamento riporta la lista alla prima pagina
+     (reset al cambio di "chiave filtri" — pattern React adjust-state-in-render). */
+  const filterKey = `${query}|${platform}|${niche}|${status}|${batchFilter?.id ?? ""}|${sort}`;
+  const [page, setPage] = useState({ key: filterKey, count: PAGE_SIZE });
+  if (page.key !== filterKey) {
+    setPage({ key: filterKey, count: PAGE_SIZE });
+  }
+  const visibleCount = page.key === filterKey ? page.count : PAGE_SIZE;
+  const setVisibleCount = useCallback(
+    (updater: (count: number) => number) =>
+      setPage({ key: filterKey, count: updater(visibleCount) }),
+    [filterKey, visibleCount]
+  );
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const visible = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount]
+  );
+  const hasMore = visibleCount < filtered.length;
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setVisibleCount((count) => Math.min(count + PAGE_SIZE, filtered.length));
+        }
+      },
+      { rootMargin: "400px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, filtered.length, setVisibleCount]);
 
   /** Aggiornamento ottimistico: il backend resta la fonte di verità. */
   async function applyStatus(
@@ -405,7 +446,7 @@ export function InfluencersView({
         <>
           {/* Mobile: feed verticale semplice — niente contenitore, niente slide laterale */}
           <ul className="md:hidden">
-            {filtered.map((inf) => (
+            {visible.map((inf) => (
               <InfluencerCardMobile
                 key={inf.id}
                 inf={inf}
@@ -432,7 +473,7 @@ export function InfluencersView({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((inf) => {
+                {visible.map((inf) => {
                   const busy = busyId === inf.id;
                   return (
                     <TableRow
@@ -520,9 +561,19 @@ export function InfluencersView({
         </>
       )}
 
+      {/* Sentinel dell'infinite scroll */}
+      <div ref={sentinelRef} aria-hidden>
+        {hasMore && (
+          <p className="py-4 text-center text-xs text-sf-mut2">
+            Carico altri profili…
+          </p>
+        )}
+      </div>
+
       <p className="px-1 text-xs text-sf-mut2">
-        {filtered.length} di {list.length} profili · clicca una riga per il dettaglio
-        completo e la valutazione MuseAI
+        {visible.length} di {filtered.length} profili
+        {hasMore ? " · scorri per caricare gli altri" : ""}
+        {filtered.length > 0 && " · tocca una card per il dettaglio e la valutazione MuseAI"}
       </p>
 
       <InfluencerDrawer
