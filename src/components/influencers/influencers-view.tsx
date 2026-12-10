@@ -67,6 +67,86 @@ const SORT_LABELS: Record<SortKey, string> = {
 const PLATFORM_OPTIONS: Platform[] = ["tiktok", "instagram", "youtube"];
 const STATUS_OPTIONS: ApprovalStatus[] = ["pending", "accepted", "rejected"];
 
+/** Card verticale per mobile: tutto visibile, azioni dirette, nessuno scorrimento laterale. */
+function InfluencerCardMobile({
+  inf,
+  busy,
+  onOpen,
+  onStatus,
+}: {
+  inf: InfluencerWithEvaluation;
+  busy: boolean;
+  onOpen: () => void;
+  onStatus: (target: InfluencerWithEvaluation, next: ApprovalStatus) => void;
+}) {
+  return (
+    <li
+      className="flex flex-col gap-2.5 border-b border-sf-line py-3.5 active:bg-sf-purple-bg/25"
+      onClick={onOpen}
+    >
+      <div className="flex items-center gap-2.5">
+        <UserAvatar username={inf.username} src={inf.profile_picture} className="size-10" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-sf-ink">@{inf.username}</p>
+          <p className="flex items-center gap-1 text-xs text-sf-mut2">
+            <PlatformIcon platform={inf.platform} className="size-3" />
+            {PLATFORM_LABELS[inf.platform]} · <span className="capitalize">{inf.niche}</span>
+          </p>
+        </div>
+        {inf.evaluation ? (
+          <ScoreChip score={inf.evaluation.score} className="shrink-0" />
+        ) : (
+          <span className="text-xs text-sf-mut2">—</span>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <StatusBadge status={inf.approval_status} />
+          <span className="truncate text-xs tabular-nums text-sf-ink/75">
+            {formatCompact(inf.followers)} follower · {formatEngagement(inf.engagement_rate)}
+          </span>
+        </div>
+        <div
+          className="flex shrink-0 items-center gap-1.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            disabled={busy}
+            aria-label={`Accetta @${inf.username}`}
+            onClick={() => onStatus(inf, "accepted")}
+            className={cn(
+              "size-9 rounded-full",
+              inf.approval_status === "accepted"
+                ? "bg-sf-ok/15 text-sf-ok"
+                : "text-sf-mut hover:bg-sf-ok/10 hover:text-sf-ok"
+            )}
+          >
+            <ThumbsUp className="size-4" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            disabled={busy}
+            aria-label={`Rifiuta @${inf.username}`}
+            onClick={() => onStatus(inf, "rejected")}
+            className={cn(
+              "size-9 rounded-full",
+              inf.approval_status === "rejected"
+                ? "bg-sf-bad/15 text-sf-bad"
+                : "text-sf-mut hover:bg-sf-bad/10 hover:text-sf-bad"
+            )}
+          >
+            <ThumbsDown className="size-4" />
+          </Button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export function InfluencersView({
   initial,
   initialBatch = null,
@@ -322,8 +402,23 @@ export function InfluencersView({
           </Button>
         </EmptyState>
       ) : (
-        <div className="sf-glass overflow-hidden">
-          <div className="sf-no-scrollbar overflow-x-auto">
+        <>
+          {/* Mobile: feed verticale semplice — niente contenitore, niente slide laterale */}
+          <ul className="md:hidden">
+            {filtered.map((inf) => (
+              <InfluencerCardMobile
+                key={inf.id}
+                inf={inf}
+                busy={busyId !== null}
+                onOpen={() => setSelectedId(inf.id)}
+                onStatus={handleStatusChange}
+              />
+            ))}
+          </ul>
+
+          {/* Desktop: tabella completa */}
+          <div className="sf-glass hidden overflow-hidden md:block">
+          <div className="overflow-x-auto">
             <Table className="min-w-[540px]">
               <TableHeader>
                 <TableRow className="border-white/60 hover:bg-transparent">
@@ -421,7 +516,8 @@ export function InfluencersView({
               </TableBody>
             </Table>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       <p className="px-1 text-xs text-sf-mut2">
